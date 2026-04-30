@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>古城襄阳 · 非遗汉服打卡 · 文化传承</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Noto Serif SC', serif; background-color: #e9e9e9; color: #6b4a4a; }
+        .page-title { text-align: center; padding: 20px 0; background-color: #e9e9e9; }
+        .page-title h1 { font-size: 28px; color: #6b4a4a; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .page-title .en { font-size: 14px; color: #886666; margin-top: 4px; }
+        nav { background-color: #8c4b4b; display: flex; justify-content: center; gap: 60px; padding: 10px 0; font-size: 14px; flex-wrap: wrap; }
+        nav a { color: #fff; text-decoration: none; }
+        nav a:hover, nav a.active { color: #ffd8d8; }
+        .carousel-wrapper { width: 100%; overflow: hidden; background-color: #8c4b4b; }
+        .carousel { display: flex; width: 400%; transition: transform 0.6s ease-in-out; }
+        .carousel-item { width: 25%; height: 220px; position: relative; overflow: hidden; transition: all 0.6s ease; }
+        .carousel-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+        .carousel-item.active img { transform: scale(1.15); }
+        .carousel-dots { display: flex; justify-content: center; gap: 8px; padding: 10px 0; background-color: #8c4b4b; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background-color: rgba(255,255,255,0.5); }
+        .dot.active { background-color: #fff; }
+        .content-section { max-width: 1100px; margin: 40px auto; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 0 20px; }
+        .content-left { display: flex; gap: 20px; }
+        .content-left img { width: 170px; height: 230px; object-fit: cover; }
+        .content-text h3 { font-size: 20px; margin-bottom: 15px; color: #6b4a4a; border-bottom: 1px solid #6b4a4a; padding-bottom: 5px; }
+        .content-text p { font-size: 13px; line-height: 1.6; color: #6b4a4a; }
+        .card-section { max-width: 1100px; margin: 40px auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 0 20px; }
+        .card { background-color: #fff; overflow: hidden; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .card-header { background-color: #8c4b4b; color: #fff; padding: 8px; text-align: center; font-size: 15px; }
+        .card img { width: 100%; height: 140px; object-fit: cover; }
+        .card ul { padding: 15px; font-size: 12px; line-height: 1.8; list-style-type: disc; padding-left: 25px; color: #6b4a4a; }
+        .history-section { max-width: 1000px; margin: 0 auto; padding: 20px; display: none; background: #fefaf5; border-radius: 24px; }
+        .history-section.active { display: block; }
+        .breadcrumb { margin: 10px 0; font-size: 12px; color: #886666; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .main-text { margin: 20px 0; text-align: justify; line-height: 1.8; font-size: 13px; }
+        .main-text p { margin-bottom: 16px; }
+        .text-with-img { display: flex; flex-direction: column; align-items: center; gap: 20px; margin: 30px 0; }
+        .text-with-img img { width: 180px; height: 180px; object-fit: cover; border-radius: 12px; }
+        .read-btn, .pause-btn { background-color: #8c4b4b; color: #fff; border: none; padding: 6px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; transition: background-color 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+        .read-btn:hover, .pause-btn:hover { background-color: #6f3a34; }
+        .pause-btn:disabled { background-color: #aaa; cursor: not-allowed; }
+        .home-section { display: block; }
+        .home-section.hidden { display: none; }
+        .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+        .top-cards { display: flex; justify-content: center; gap: 20px; margin: 30px 0; flex-wrap: wrap; }
+        .top-card { width: 200px; text-align: center; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .top-card img { width: 100%; height: 250px; object-fit: cover; display: block; }
+        .top-card .label { background-color: #8c4b4b; color: #fff; padding: 6px 0; font-size: 13px; }
+        .intro-text { text-align: center; font-size: 15px; margin: 30px 0; color: #6b4a4a; }
+        .two-col-section { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 40px 0; }
+        .two-col-section .left-imgs { display: flex; gap: 10px; }
+        .two-col-section .left-imgs img { height: 220px; object-fit: cover; }
+        .two-col-section .right-text { font-size: 13px; color: #6b4a4a; }
+        /* 修改：去掉背景框 */
+        .material-section { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 40px 0; background-color: transparent; padding: 0; border-radius: 0; }
+        .material-section .left-text { font-size: 13px; color: #6b4a4a; }
+        .material-section .right-img img { width: 100%; height: 150px; object-fit: cover; border-radius: 16px; }
+        .about-section .title { font-family: 'Dancing Script', cursive; font-size: 32px; color: #8c4b4b; text-align: center; margin-bottom: 15px; }
+        .about-section .divider { width: 60px; height: 1px; background-color: #8c4b4b; margin: 0 auto 20px; position: relative; }
+        .about-section .divider::after { content: "★"; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); color: #8c4b4b; }
+        .about-imgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 30px 0; }
+        .about-imgs img { width: 100%; height: 200px; object-fit: cover; border-radius: 16px; background-color: #fff; }
+        .services-section { margin: 60px 0; }
+        .services-section .title { font-family: 'Dancing Script', cursive; font-size: 32px; color: #8c4b4b; text-align: center; margin-bottom: 15px; }
+        .services-section .divider { width: 60px; height: 1px; background-color: #8c4b4b; margin: 0 auto 20px; position: relative; }
+        .services-section .divider::after { content: "★"; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); color: #8c4b4b; }
+        .services-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin-top: 30px; }
+        .service-item { text-align: center; }
+        .service-img { width: 130px; height: 130px; border-radius: 50%; object-fit: cover; border: 2px solid #ddd; margin: 0 auto 15px; background-color: #fff; }
+        .service-item h4 { color: #8c4b4b; margin-bottom: 8px; font-size: 14px; }
+        .itinerary-simple { margin-top: 40px; background: transparent; padding: 0; border-radius: 0; }
+        .itinerary-simple .itinerary-title { text-align: center; font-size: 24px; color: #8c4a42; margin-bottom: 30px; font-weight: 600; }
+        .itinerary-simple .itinerary-list { display: flex; flex-direction: column; gap: 25px; }
+        .itinerary-simple .itinerary-day { background: transparent; padding: 0; border-radius: 0; box-shadow: none; border-bottom: 1px solid #e2d6ce; padding-bottom: 20px; }
+        .itinerary-simple .itinerary-day:last-child { border-bottom: none; }
+        .itinerary-simple .itinerary-day h5 { color: #8c4a42; margin-bottom: 10px; font-size: 18px; font-weight: 600; }
+        .itinerary-simple .itinerary-day p { font-size: 14px; color: #5a3e36; line-height: 1.6; margin-bottom: 4px; }
+        .itinerary-simple .itinerary-day p strong { font-weight: 600; color: #8c4a42; }
+        #community-login, #community-main, #post-detail { display: none; }
+        #community-login { max-width:500px; margin:50px auto; background:#fff; padding:35px; border-radius:24px; box-shadow:0 8px 24px rgba(0,0,0,0.06); text-align:center; }
+        #community-login h2 { text-align:center; color:#8c4a42; margin-bottom:25px; }
+        #community-login input { width:100%; padding:13px; margin:12px 0; border:1px solid #ddd; border-radius:40px; background:#fff; font-size:15px; }
+        #community-login .btn-group { display: flex; gap: 15px; margin-top: 20px; }
+        #community-login button { flex: 1; background:#8c4a42; color:#fff; border:none; padding:12px 0; border-radius:40px; font-size:16px; cursor:pointer; transition:0.2s; }
+        #community-login button:first-child { background:#fff; color:#8c4a42; border:1px solid #8c4a42; }
+        #community-main { max-width:900px; margin:0 auto; padding:20px; }
+        .community-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+        .logout-btn { background:#8c4a42; color:#fff; border:none; padding:8px 20px; border-radius:40px; cursor:pointer; }
+        .notice { background:#fff; border-left:4px solid #8c4a42; padding:12px 20px; border-radius:16px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,0.05); }
+        .post-box { background:#fff; padding:24px; border-radius:28px; margin-bottom:24px; box-shadow:0 2px 8px rgba(0,0,0,0.03); }
+        .post-box textarea { width:100%; height:100px; border:1px solid #eee; border-radius:20px; padding:12px; margin-bottom:12px; font-family: inherit; }
+        .upload-btn, .send-btn { padding:8px 18px; border-radius:40px; border:none; cursor:pointer; margin-right:10px; }
+        .upload-btn { background:#f0ece8; color:#5a3e36; }
+        .send-btn { background:#8c4a42; color:#fff; }
+        .post-item { background:#fff; padding:20px; border-radius:28px; margin-bottom:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
+        .post-item:hover { box-shadow:0 4px 14px rgba(0,0,0,0.08); }
+        .post-actions { display:flex; gap:20px; margin-top:12px; font-size:14px; color:#777; }
+        .post-actions span { cursor:pointer; }
+        #post-detail { max-width:800px; margin:0 auto; padding:20px; background:#fff; border-radius:32px; }
+        .suxin-flower * { margin:0; padding:0; box-sizing:border-box; font-family: "Microsoft YaHei", sans-serif; }
+        .suxin-flower { background-color: #f0ece8; color: #5a3e36; line-height: 1.6; padding: 20px; }
+        .suxin-flower .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+        .suxin-flower section { margin-bottom: 60px; }
+        .suxin-flower section h2 { text-align: center; font-size: 28px; color: #8c4a42; margin-bottom: 40px; position: relative; }
+        .suxin-flower section h2::after { content: ""; display: block; width: 80px; height: 2px; background-color: #c47b72; margin: 12px auto 0; }
+        .suxin-flower .flower-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 30px; text-align: center; }
+        .suxin-flower .card { background-color: #fff; border-radius: 24px; padding: 25px; box-shadow: 0 8px 20px rgba(0,0,0,0.06); transition: transform 0.25s; }
+        .suxin-flower .card:hover { transform: translateY(-6px); }
+        .suxin-flower .card img { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; margin-bottom: 18px; border: 3px solid #f0ece8; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+        .suxin-flower .card h3 { font-size: 20px; color: #5a3e36; margin-bottom: 12px; }
+        .suxin-flower .studio-info { background-color: #fff; padding: 40px; border-radius: 32px; text-align: center; }
+        .suxin-flower .studio-info p { margin-bottom: 12px; font-size: 15px; }
+        .suxin-flower .check-in-section { background-color: #fff; padding: 40px; border-radius: 32px; }
+        .check-in-container { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+        #camera-view { width: 100%; max-width: 560px; height: 380px; background: #e9e2da; border-radius: 24px; overflow: hidden; }
+        #camera-view video, #camera-view canvas { width: 100%; height: 100%; object-fit: cover; }
+        .check-in-controls { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; }
+        .check-in-btn { background-color: #8c4a42; color: #fff; border: none; padding: 10px 24px; border-radius: 40px; cursor: pointer; font-size: 14px; }
+        #photo-preview { display: none; max-width: 220px; border-radius: 20px; margin-top: 12px; border: 3px solid #f0ece8; }
+        .comment-section-card { background:#fff; padding:25px; border-radius:32px; margin-top:20px; }
+        .other-section { display: none; }
+        @media (max-width: 780px) { .card-section { grid-template-columns: 1fr 1fr; } .services-grid { grid-template-columns: 1fr 1fr; } }
+    </style>
+</head>
+<body>
+<div class="page-title">
+    <h1>☰古城襄阳，等你来！</h1>
+    <div class="en">Come and explore the ancient city of Xiangyang.</div>
+</div>
+<nav>
+    <a href="#" class="nav-link active" data-target="home">首页</a>
+    <a href="#" class="nav-link" data-target="history">历史</a>
+    <a href="#" class="nav-link" data-target="scenery">风景</a>
+    <a href="#" class="nav-link" data-target="food">美食</a>
+    <a href="#" class="nav-link" data-target="intangible">非遗</a>
+    <a href="javascript:openGaodeMap()">导航</a>
+    <a href="#" class="nav-link" data-target="community">社区</a>
+</nav>
+<div class="carousel-wrapper"><div class="carousel" id="carousel"><div class="carousel-item active"><img src="https://copyright.bdstatic.com/vcg/edit/bd805ae3fe97820afcabb84eb8161fde.jpg"></div><div class="carousel-item"><img src="https://b0.bdstatic.com/ugc/FwarzWGA7qC3rFKnxdZDpQc241caf33c6bb7762daf749013f54e54.jpg"></div><div class="carousel-item"><img src="https://img.meituan.net/leadinimg/34860d5a37f74fa8eeb03e34750026a6689709.jpg%40watermark%3D0"></div><div class="carousel-item"><img src="https://b0.bdstatic.com/7e1db1bf9eabf7c69f2287c270e6d260.jpg"></div></div><div class="carousel-dots" id="carouselDots"><div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
+
+<!-- 首页内容 -->
+<div class="home-section" id="home-content">
+    <div class="content-section">
+        <div class="content-left"><img src="https://img2.baidu.com/it/u=2087357356,174331666&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=889"><div class="content-text"><h3>千年古城襄阳</h3><p>历史底蕴：襄阳是一座拥有2800多年建城史的国家级历史文化名城，自古为“兵家必争之地、商贾云集之都”。古城墙、护城河、绿影壁等遗存，至今仍在诉说着这座城市的千年风华，让襄阳成为荆楚文脉中不可或缺的核心篇章。<br><br>生态风光：汉江穿城而过，古隆中、春秋寨、鹿门寺等景区，将山林野趣与人文故事融为一体；护城河是国内最宽的古代人工护城河，与古城墙相依相伴，构成了襄阳独有的“城在水中、水在城中”的诗意画卷。</p></div></div>
+        <div class="content-text"><h3>传承与发展</h3><p>文化传承：襄阳的文化魅力，更藏在代代相传的非遗与匠心里。襄阳花鼓戏、老河口木版年画、谷城银饰锻造技艺等非遗项目，至今仍在市井烟火中焕发活力；而岩彩壁画、泥塑等传统技艺，也以襄阳风物为灵感不断创新，让千年文脉在当代依然可触、可感、可体验，成为襄阳文化对外展示的鲜活名片。<br><br>襄阳发展：如今的襄阳，正以开放的姿态焕发新生。古城街区焕发新活力，唐城、华侨城等文旅地标成为年轻人打卡的热门地；牛肉面、孔明菜等特色美食，藏着最地道的襄阳烟火；高铁直达、交通便捷的襄阳，正以“古今辉映、山水相依”的独特气质，迎接八方来客，续写属于这座城市的新故事。</p></div>
+    </div>
+    <div class="card-section">
+        <div class="card"><div class="card-header">护城河<br><small>Joint cooperation</small></div><img src="https://x0.ifengimg.com/res/2025/D4DB97186E688F7B81920CFA79F966648C7D2C97_size172_w1000_h563.jpg"><ul><li>城在水中，水在城中</li><li>一城半水半城诗，千年襄阳映清波。</li></ul></div>
+        <div class="card"><div class="card-header">三顾堂（古隆中）<br><small>Rock color painting materials</small></div><img src="https://copyright.bdstatic.com/vcg/edit/656f2865a1fa4a47f04c3171e85e4e3a.jpg@wm_1,k_cGljX2JqaHdhdGVyLmpwZw=="><ul><li>青瓦覆松影，石色绘隆中。</li><li>三顾频烦天下计，隆中一策定乾坤。</li></ul></div>
+        <div class="card"><div class="card-header">非遗工坊<br><small>Techniques of rock color painting</small></div><img src="https://img0.baidu.com/it/u=814868338,3602349430&fm=253&fmt=auto&app=138&f=JPEG?w=750&h=500"><ul><li>匠心传非遗，石色绘襄阳。</li><li>汉江石为料，匠心绘襄阳。</li></ul></div>
+        <div class="card"><div class="card-header">街头烟火气<br><small>Painting appreciation</small></div><img src="https://img0.baidu.com/it/u=1307246041,109448842&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667"><ul><li>一碗牛肉面，半座襄阳城。</li><li>烟火入画来，红油染石色。</li></ul></div>
+        <div class="card"><div class="card-header">汉江夜景<br><small>Contemporary development</small></div><img src="https://img0.baidu.com/it/u=3695690341,1226659078&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500"><ul><li>古今辉映，夜绘襄阳。</li><li>灯火染汉江，石色绘新章。</li></ul></div>
+    </div>
+</div>
+
+<!-- 历史页面（含朗读及暂停按钮） -->
+<div class="history-section" id="history-content">
+    <div class="breadcrumb"><span>千年古城 文脉绵延——襄阳历史全览</span><div style="display: flex; gap: 8px;"><button id="readHistoryBtn" class="read-btn">🔊 朗读历史</button><button id="pauseResumeBtn" class="pause-btn" disabled>⏸️ 暂停</button></div></div>
+    <div class="main-text">
+        <p>襄阳，坐落于湖北省西北部、汉江中游，是一座镌刻着华夏千年文明印记的国家级历史文化名城。这座依汉江而建、凭山川而固的古城，拥有长达2800多年的建城史，自古便有“华夏第一城池”“铁打的襄阳”“七省通衢”的美誉。它地处南北要塞，扼守江汉咽喉，既是兵家必争的军事重镇，也是南北文化交融的枢纽，见证了无数王朝兴衰、风云变幻，承载着荆楚文化、三国文化、汉水文化的深厚底蕴，在华夏历史长河中留下了浓墨重彩的篇章。</p>
+        <p>襄阳的历史文脉，最早可追溯至遥远的先秦时期。早在新石器时代，襄阳境内就有先民繁衍生息，凤凰咀城址等遗址的发掘，印证了这片土地早在数千年前就已出现早期聚落文明，开启了襄阳历史的序章。西周时期，周宣王封大臣仲山甫于樊地，建立樊国，樊城由此得名，这也是襄阳地区最早的诸侯国建制，成为襄阳城市文明的雏形。</p>
+        <p>春秋战国时期，襄阳成为楚国的重要属地。其前身是楚国设立的楚北津戍，作为楚国北方重要的军事渡口和城邑，是楚国北通中原、东进吴越的交通要隘，《襄阳耆旧记》中记载其为“通周、郑、晋、卫之道”的关键枢纽。彼时的襄阳，依托汉江便利的水运，逐渐发展成为区域性的军事与商贸据点，荆楚文化在此深深扎根，奔放浪漫的楚风、精湛的青铜工艺、独特的民俗风情，融入襄阳的城市血脉，为后续文化发展奠定了根基。随着楚国势力的扩张，襄阳地区逐步得到开发，城池雏形初步形成，开启了作为军事重镇的千年历程。</p>
+        <p>秦统一六国后，推行郡县制，襄阳地区分属南阳郡与南郡，境内设置邓、筑阳、山都等县，正式纳入中央王朝的行政版图，中原先进的生产技术与文化随之传入，推动了当地经济文化的发展。西汉高祖六年（公元前201年），朝廷正式设置襄阳县，修建襄阳城，因城池地处襄水（今南渠）之北，古人以“山南水北为阳”，襄阳之名由此确立，沿用至今。此时的襄阳，隶属于荆州刺史部南郡，凭借汉江航运优势，成为江汉地区与中原地区商贸往来的重要节点，人口逐渐集聚，城池规模不断扩大。东汉时期，朝廷基本沿袭西汉建制，襄阳的战略地位愈发凸显，成为荆州地区的重要城邑。东汉末年，天下大乱，荆州牧刘表将州治迁至襄阳，在此治理十余年，招贤纳士、发展生产，让襄阳一度成为乱世中难得的安定之地，各地文人雅士、商贾百姓纷纷前来避难，襄阳一跃成为江汉地区的政治、经济、文化中心，城市建设与人文氛围得到空前发展。</p>
+        <p>三国时期，是襄阳历史上最具传奇色彩的阶段，这片土地成为群雄逐鹿的核心战场，诸多影响历史走向的事件在此发生，《三国演义》120回中有32回故事与襄阳息息相关，让襄阳的名字深深烙印在三国文化之中。东汉末年，刘备三顾茅庐，于襄阳古隆中拜访诸葛亮，诸葛亮纵论天下大势，提出隆中对策，为刘备奠定三分天下的战略蓝图，这一智慧抉择，改变了汉末历史格局，也让襄阳成为三国文化的发源地。魏晋南北朝时期，战乱频繁，但襄阳凭借易守难攻的城池地势，始终是南北政权争夺的焦点，同时也成为南北文化交融的核心区域。宋元时期，襄阳的军事战略地位达到顶峰，成为抵御外敌入侵的南方门户。明清时期，襄阳迎来了稳定发展的时期，朝廷对襄阳古城进行大规模修缮与扩建，最终形成了如今周长7.3公里、护城河最宽处达250米的古城格局，是国内保存最完整的古代城池之一。</p>
+    </div>
+    <div class="text-with-img"><img src="https://img0.baidu.com/it/u=1530949242,1754472842&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667"><div><p><br>如今的襄阳，依旧完整保留着襄阳古城、古隆中、米公祠、鹿门寺等众多历史文化遗迹，4000多处不可移动文物、18处国家级文保单位，见证着千年历史的传承。在现代化发展进程中，襄阳始终坚守历史文化根脉，统筹古城保护与城市建设，让2800多年的建城史、灿烂的荆楚文化、厚重的三国文化、灵动的汉水文化，在新时代焕发生机。从先秦楚津到秦汉名城，从三国风云到唐宋文脉，从战火淬炼到现代新生，襄阳的千年历史，是一部军事重镇的坚守史，是一部南北文化的交融史，更是一部华夏文明的传承史。这座依江而建、因文而兴、因战而名的古城，历经千年风雨，依旧巍然屹立，每一块古城青砖、每一缕汉江碧波、每一段历史传说，都在诉说着华夏文明的厚重与绵长，在新时代续写着千年古城的辉煌篇章。</p></div></div>
+</div>
+
+<!-- 风景界面 - 已去掉背景框 -->
+<div id="scenery-content" class="other-section" style="display:none; text-align:center; padding:50px;">
+    <div class="container">
+        <div style="text-align: center; margin: 20px 0; font-size: 16px; color: #6b4a4a;">青砖映黛瓦，古城遇清风</div>
+        <div class="top-cards">
+            <div class="top-card"><img src="https://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%276KWE6Ziz5ZSQ5Z%2BO5piv5Liq5Z2RXzE3MzI4OTg2NzguMzA3OA%3D%3D%27/0.png" alt="唐城影视基地"><div class="label">唐城影视基地</div></div>
+            <div class="top-card"><img src="https://q6.itc.cn/q_70/images03/20250310/0480a974dddf46718a7c9b6c433e011e.jpeg" alt="米公祠"><div class="label">米公祠</div></div>
+            <div class="top-card"><img src="https://ts1.tc.mm.bing.net/th/id/R-C.016b26f454cda1e57e3e3f76d6cb8046?rik=79kWJpk2oV3Zig&riu=http%3a%2f%2fn.sinaimg.cn%2fsinakd20122%2f107%2fw1024h683%2f20221213%2fa33e-aca870792ff90ebe544e9ec9cacfd53e.jpg&ehk=8v7Iw6qrsd%2bIJ6L8qWggON2VXazQPUNILinXAxfV%2fZ8%3d&risl=&pid=ImgRaw&r=0" alt="华侨城奇幻度假区"><div class="label">华侨城奇幻度假区</div></div>
+        </div>
+        <div class="intro-text">一江碧水穿城过，十里青山半入城。</div>
+        <div class="two-col-section">
+            <div class="left-imgs"><img src="https://img1.baidu.com/it/u=990758426,1190351184&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667" alt="襄阳山水"><img src="https://img0.baidu.com/it/u=2078586984,3549914731&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=749" alt="襄阳山水"></div>
+            <div class="right-text"><p>襄阳，山水相拥，城景相融，藏着独一份的自然雅致。浩荡汉江穿城而过，绵延百里，滋养一方水土；巍峨岘山连绵起伏，林木苍翠，四季景色各异。古老城墙静静伫立，护城河碧波环绕，垂柳沿岸舒展，微风拂过，水光与城景相互映衬。</p></div>
+        </div>
+        <!-- 此处 material-section 的背景框已去掉（见CSS修改） -->
+        <div class="material-section">
+            <div class="left-text"><h4 style="margin-bottom:10px;">襄阳风景</h4><p>襄阳山水相融，风光秀美。浩荡汉江穿城而过，碧波荡漾，滋养古城万物。古朴城墙巍峨屹立，宽阔护城河环绕城池，垂柳依依，景致雅致。岘山叠翠连绵，草木清幽，四季景色各异。青砖黛瓦搭配秀美山水，古风建筑与自然美景交相辉映，一城山水一城韵，尽显襄阳温润典雅的独特风情。<br><br></p><h4>侠义之城</h4><p>这里是历史与江湖的交汇地，青砖藏侠义，城郭载千秋，既有“铁打的襄阳”的雄浑厚重，又有金庸笔下江湖儿女的侠骨柔情，一步一景，皆是江湖传奇与岁月沉淀 。</p></div>
+            <div class="right-img"><img src="https://img2.baidu.com/it/u=1186813189,3362413555&fm=253&fmt=auto&app=138&f=JPEG?w=739&h=500" alt="古城墙"></div>
+        </div>
+        <div class="itinerary-simple">
+            <h4 class="itinerary-title">《襄阳五日游》</h4>
+            <div class="itinerary-list">
+                <div class="itinerary-day"><h5>D1 · 古城寻踪</h5><p><strong>核心景点：</strong>米公祠-夫人城-仲宣楼-昭明台</p><p>漫步樊城米公祠赏书法银杏，渡江登夫人城观汉江晚霞，串联绿影壁、仲宣楼、昭明台与北街夜市，一日尽览襄阳千年古城风貌。</p></div>
+                <div class="itinerary-day"><h5>D2 · 三国溯源</h5><p><strong>核心景点：</strong>古隆中-广德寺-习家池</p><p>探访古隆中诸葛亮故居与三顾茅庐实景演出，顺游广德寺多宝佛塔，午后于习家池郊野园林品茗休憩，沉浸式体验三国文化与隐逸风骨。</p></div>
+                <div class="itinerary-day"><h5>D3 · 亲子狂欢</h5><p><strong>核心景点：</strong>华侨城奇幻度假区</p><p>畅玩华侨城奇幻谷顶尖游乐设备与7D星际影院，亲子家庭可同游奇趣童年乐园，夜赏烟花无人机光影秀，日夜狂欢尽享科技炫动与亲子同乐。</p></div>
+                <div class="itinerary-day"><h5>D4 · 自然秘境</h5><p><strong>核心景点：</strong>香水河景区</p><p>驱车南漳深入香水河峡谷，上午捕捉七彩瀑彩虹奇观，徒步3.5公里山水画廊，沉浸式感受鄂西北自然之美。</p></div>
+                <div class="itinerary-day"><h5>D5 · 自在返程</h5><p><strong>核心安排：</strong>唐城影视基地/自由活动</p><p>根据兴趣灵活安排——可选唐城汉服穿越、鹿门山森林漫步、市区补购特产，或从容返程，为襄阳之旅画上圆满句号。</p></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 美食界面 -->
+<div id="food-content" class="other-section" style="display:none;"><div class="container"><section class="about-section"><div class="title">Xiangyang Cuisine</div><div class="divider"></div><div class="desc">Xiangyang delicacies warm the heart, and local flavors tell the stories of the city.</div><div class="about-imgs"><img src="https://img1.baidu.com/it/u=2381560442,3536380944&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=655"><img src="https://img2.baidu.com/it/u=1405680668,2022992509&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667"><img src="https://img1.baidu.com/it/u=911245132,4113963786&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667"></div></section><section class="services-section"><div class="title">Other delicious snacks</div><div class="divider"></div><div class="desc">Xiangyang has a wealth of special snacks with unique local flavors.</div><div class="services-grid"><div class="service-item"><img src="https://img1.baidu.com/it/u=2407931598,1926653993&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=652" class="service-img"><h4>襄阳卤牛肉</h4></div><div class="service-item"><img src="https://img1.baidu.com/it/u=4265057436,3777062415&fm=253&fmt=auto&app=138&f=JPEG?w=789&h=500" class="service-img"><h4>宜城皮蛋</h4></div><div class="service-item"><img src="https://img2.baidu.com/it/u=3712351672,3929620259&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=675" class="service-img"><h4>锅巴豆腐</h4></div><div class="service-item"><img src="https://img2.baidu.com/it/u=1290917226,3241148614&fm=253&fmt=auto&app=138&f=JPEG?w=720&h=461" class="service-img"><h4>铁板芋头</h4></div><div class="service-item"><img src="https://img0.baidu.com/it/u=3373593111,3806187690&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500" class="service-img"><h4>孔明菜</h4></div><div class="service-item"><img src="https://img1.baidu.com/it/u=3119327267,3638311518&fm=253&fmt=auto&app=138&f=JPEG?w=510&h=500" class="service-img"><h4>梅菜扣肉</h4></div><div class="service-item"><img src="https://img2.baidu.com/it/u=1324634389,921829041&fm=253&fmt=auto&app=138&f=JPEG?w=589&h=434" class="service-img"><h4>襄阳缠肘</h4></div><div class="service-item"><img src="https://img2.baidu.com/it/u=449806428,899779066&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667" class="service-img"><h4>襄阳红糖饼</h4></div></div></section></div></div>
+
+<!-- 社区登录与主界面 -->
+<div id="community-login" class="other-section" style="display:none;"><h2>🏮 襄阳文旅社区</h2><input id="userName" placeholder="账号"><input id="userPwd" type="password" placeholder="密码"><div class="btn-group"><button onclick="register()">注册</button><button onclick="login()">登录</button></div></div>
+<div id="community-main" class="other-section"><div class="community-header"><h2>📖 襄阳旅者共话</h2><button class="logout-btn" onclick="logout()">退出登录</button></div><div class="notice">✨ 被唐诗偏爱的古城，藏着最温柔的烟火。分享你的襄阳游记、汉服大片、美食探店～</div><div class="post-box"><textarea id="postContent" placeholder="分享作品、攻略、日常、提问..."></textarea><button class="upload-btn" onclick="document.getElementById('postImg').click()">📷 上传图片</button><input type="file" id="postImg" style="display:none"><button class="send-btn" onclick="sendPost()">✨ 发布帖子</button></div><div id="postList"></div></div>
+<div id="post-detail" class="other-section" style="display:none;"><button onclick="backToList()" style="margin-bottom:15px; background:#8c4a42; color:#fff; border:none; padding:6px 16px; border-radius:30px;">← 返回列表</button><div id="detail-post" class="post-item"></div><div><h4 style="color:#8c4a42;">💬 评论区</h4><div style="display:flex; gap:10px; margin:15px 0;"><input type="text" id="detailCommentInput" placeholder="写下你的评论..." style="flex:1; padding:10px; border-radius:40px; border:1px solid #ddd;"><button onclick="addDetailComment()" style="background:#8c4a42; color:#fff; border:none; padding:8px 20px; border-radius:40px;">发送</button></div><div id="detailCommentList"></div></div></div>
+
+<!-- 非遗板块（完整保留Supabase功能） -->
+<div id="intangible-content" class="other-section" style="display:none;"><div class="suxin-flower"><div class="container"><section><h2>🎭 非遗打卡 · 汉服襄阳</h2><div class="flower-cards"><div class="card"><img src="https://ts1.tc.mm.bing.net/th/id/OIP-C.jfoV33aCUELrcR1LuF3OYgHaE8?rs=1&pid=ImgDetMain&o=7&rm=3"><h3>襄阳皮影戏</h3><p>光影演绎千年荆楚故事，一口唱尽古今传奇。</p></div><div class="card"><img src="https://img2.baidu.com/it/u=1596204348,67232237&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=889"><h3>汉服打卡</h3><p>身着一袭汉服，漫步襄阳古城墙与护城河畔，一步一古韵。</p></div><div class="card"><img src="https://ts1.tc.mm.bing.net/th/id/R-C.5f5d440f896dfd6ec060302475786514?rik=uCVb%2bSnulpDaFA&riu=http%3a%2f%2fwww.qcgmuseum.com%2fupload%2f20200821%2f5f3f2805d48ea.png&ehk=xPTf1I%2bS54XPX9H3vJ1%2fZeKYNsNTSlLYh%2bS%2fQbdSLyY%3d&risl=&pid=ImgRaw&r=0"><h3>老河口木版年画</h3><p>木质雕版手工刻印，工艺古朴精湛，年画里的荆楚记忆。</p></div></div></section><section><h2>🏺 襄阳非遗工坊</h2><div class="studio-info"><p>襄阳非遗工坊根植于2800年古城文明，涵盖皮影、木版年画、古法造纸、漆艺、粗布纺织等非遗项目，打造活态传承集群。</p><p>2025年首批“匠心工坊”挂牌，让百年老手艺融入现代生活，成为研学体验与文化创新的重要平台。</p></div></section><section><h2>📸 汉服拍照打卡 · 分享你的风雅</h2><div class="check-in-section"><div class="check-in-container"><div id="camera-view"><video id="video" autoplay playsinline></video><canvas id="canvas" style="display:none;"></canvas></div><div class="check-in-controls"><button id="startBtn" class="check-in-btn">📷 开启摄像头</button><button id="captureBtn" class="check-in-btn" disabled>🎬 拍照打卡</button><button id="resetBtn" class="check-in-btn" disabled>🔄 重新拍摄</button></div><img id="photo-preview" alt="拍摄预览"></div></div></section><section><h2>💬 打卡评论区 · Supabase实时存储</h2><div class="comment-section-card"><div style="display:flex; gap:12px; margin-bottom:20px; flex-wrap:wrap;"><input type="text" id="commentInput" placeholder="写下你的打卡心得..." style="flex:1; padding:12px; border-radius:40px; border:1px solid #ddd;"><input type="file" id="imageUpload" accept="image/*" style="display:none;"><button onclick="document.getElementById('imageUpload').click()" style="background:#f0ece8; border:none; padding:0 20px; border-radius:40px;">🖼️ 上传图片</button><button onclick="postCommentSupabase()" style="background:#8c4a42; color:#fff; border:none; padding:0 24px; border-radius:40px;">发布</button></div><img id="previewImg" style="max-width:120px; display:none; margin-bottom:15px;"><div id="commentList" style="border-top:1px solid #eee;"><div id="emptyTip" style="color:#aaa; text-align:center; padding:20px;">加载评论中...</div></div></div></section></div></div></div>
+
+<script>
+// ==================== AI 朗读 + 暂停/继续 ====================
+let currentUtterance = null;
+const readBtn = document.getElementById('readHistoryBtn');
+const pauseBtn = document.getElementById('pauseResumeBtn');
+
+function getHistoryFullText() {
+    const sec = document.getElementById('history-content');
+    if (!sec) return '';
+    const paras = sec.querySelectorAll('.main-text p');
+    const last = sec.querySelector('.text-with-img p');
+    let text = '';
+    paras.forEach(p => { text += p.innerText + '。'; });
+    if (last) text += last.innerText;
+    return text.trim();
+}
+
+function startReading() {
+    const text = getHistoryFullText();
+    if (!text) { alert('没有可朗读的文本'); return; }
+    if (window.speechSynthesis.speaking || currentUtterance) {
+        window.speechSynthesis.cancel();
+    }
+    currentUtterance = new SpeechSynthesisUtterance(text);
+    currentUtterance.lang = 'zh-CN';
+    currentUtterance.rate = 0.9;
+    currentUtterance.pitch = 1;
+    currentUtterance.onend = () => {
+        currentUtterance = null;
+        if (pauseBtn) { pauseBtn.disabled = true; pauseBtn.textContent = '⏸️ 暂停'; }
+    };
+    currentUtterance.onerror = () => {
+        currentUtterance = null;
+        if (pauseBtn) { pauseBtn.disabled = true; pauseBtn.textContent = '⏸️ 暂停'; }
+    };
+    if (pauseBtn) { pauseBtn.disabled = false; pauseBtn.textContent = '⏸️ 暂停'; }
+    window.speechSynthesis.speak(currentUtterance);
+}
+
+function togglePauseResume() {
+    if (!currentUtterance) return;
+    if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        pauseBtn.textContent = '⏸️ 暂停';
+    } else if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+        pauseBtn.textContent = '▶️ 继续';
+    }
+}
+if (readBtn) readBtn.addEventListener('click', startReading);
+if (pauseBtn) pauseBtn.addEventListener('click', togglePauseResume);
+
+// 切换导航时自动停止朗读
+const allNavLinks = document.querySelectorAll('.nav-link');
+allNavLinks.forEach(link => {
+    link.addEventListener('click', function() {
+        if (window.speechSynthesis.speaking) {
+            window.speechSynthesis.cancel();
+            currentUtterance = null;
+            if (pauseBtn) { pauseBtn.disabled = true; pauseBtn.textContent = '⏸️ 暂停'; }
+        }
+    });
+});
+
+// ==================== Supabase 配置 ====================
+const SUPABASE_URL = "https://eqacgalvfdvkqqdgerat.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_F6iDPof5_lTDyumZyLLqXA_5DMm_pOF";
+const { createClient } = supabase;
+const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let lastPhotoBase64 = "";
+
+const videoEl = document.getElementById('video');
+const canvasEl = document.getElementById('canvas');
+const photoPreviewEl = document.getElementById('photo-preview');
+const startBtn = document.getElementById('startBtn');
+const captureBtn = document.getElementById('captureBtn');
+const resetBtn = document.getElementById('resetBtn');
+let stream = null;
+if(startBtn){
+    startBtn.onclick = async () => {
+        try { stream = await navigator.mediaDevices.getUserMedia({ video: true }); videoEl.srcObject = stream; captureBtn.disabled = false; startBtn.disabled = true; } catch(e){ alert('无法访问摄像头'); }
+    };
+    captureBtn.onclick = () => {
+        if(!videoEl.videoWidth) return;
+        canvasEl.width = videoEl.videoWidth; canvasEl.height = videoEl.videoHeight;
+        canvasEl.getContext('2d').drawImage(videoEl, 0, 0);
+        const data = canvasEl.toDataURL('image/jpeg');
+        lastPhotoBase64 = data;
+        photoPreviewEl.src = data; photoPreviewEl.style.display = 'block';
+        captureBtn.disabled = true; resetBtn.disabled = false;
+        if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+    };
+    resetBtn.onclick = () => {
+        photoPreviewEl.style.display = 'none'; lastPhotoBase64 = "";
+        if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+        startBtn.disabled = false; captureBtn.disabled = true; resetBtn.disabled = true;
+        videoEl.srcObject = null;
+    };
+}
+function fileToBase64(file){ return new Promise((resolve,reject)=>{ const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); }); }
+async function loadCommentsFromSupabase(){
+    const { data, error } = await supabaseClient.from("hanfu_comments").select("*").order("created_at", { ascending: false });
+    const listDiv = document.getElementById("commentList"); const emptyTip = document.getElementById("emptyTip");
+    if(error){ console.error(error); listDiv.innerHTML = '<div>加载失败</div>'; return; }
+    if(!data || data.length===0){ if(emptyTip) emptyTip.innerText = "✨ 暂无打卡，快拍汉服照评论吧～"; return; }
+    if(emptyTip) emptyTip.style.display = 'none';
+    listDiv.innerHTML = "";
+    data.forEach(item => {
+        const div = document.createElement("div"); div.style.padding = "12px 0"; div.style.borderBottom = "1px solid #f0f0f0";
+        let imgHtml = item.image ? `<img src="${item.image}" style="max-width:150px; border-radius:16px; margin-top:8px;">` : "";
+        div.innerHTML = `<div style="font-weight:bold;color:#8c4a42">${item.nickname || '汉服同袍'}</div><div style="margin:5px 0;">${item.content}</div>${imgHtml}<div style="font-size:11px; color:#aaa;">${new Date(item.created_at).toLocaleString()}</div>`;
+        listDiv.appendChild(div);
+    });
+}
+async function postCommentSupabase(){
+    const content = document.getElementById("commentInput").value.trim();
+    const uploadFile = document.getElementById("imageUpload").files[0];
+    let finalImage = lastPhotoBase64;
+    if(!finalImage && uploadFile) finalImage = await fileToBase64(uploadFile);
+    if(!content && !finalImage){ alert("请写下心得或拍照/上传图片"); return; }
+    const { error } = await supabaseClient.from("hanfu_comments").insert([{ nickname: "襄阳同袍", content: content || "打卡襄阳非遗", image: finalImage || null }]);
+    if(error){ alert("发布失败:"+error.message); return; }
+    alert("打卡成功！");
+    document.getElementById("commentInput").value = ""; document.getElementById("imageUpload").value = ""; document.getElementById("previewImg").style.display = "none";
+    if(photoPreviewEl) photoPreviewEl.style.display = "none";
+    lastPhotoBase64 = ""; if(resetBtn) resetBtn.click();
+    loadCommentsFromSupabase();
+}
+document.getElementById('imageUpload')?.addEventListener('change',function(e){ const prev = document.getElementById('previewImg'); if(this.files.length){ prev.src = URL.createObjectURL(this.files[0]); prev.style.display = 'block'; } else prev.style.display = 'none'; });
+
+// 导航切换控制
+const navLinks = document.querySelectorAll('.nav-link');
+const homeSection = document.getElementById('home-content');
+const historySectionEl = document.getElementById('history-content');
+const allOthers = document.querySelectorAll('.other-section');
+historySectionEl.style.display = 'none';
+allOthers.forEach(s => s.style.display = 'none');
+navLinks.forEach(link => {
+    link.addEventListener('click', function(e) {
+        e.preventDefault();
+        navLinks.forEach(l => l.classList.remove('active'));
+        this.classList.add('active');
+        homeSection.style.display = 'none';
+        historySectionEl.style.display = 'none';
+        allOthers.forEach(s => s.style.display = 'none');
+        const target = this.dataset.target;
+        if (target === 'home') homeSection.style.display = 'block';
+        else if (target === 'history') historySectionEl.style.display = 'block';
+        else if (target === 'community') document.getElementById('community-login').style.display = 'block';
+        else {
+            const tdiv = document.getElementById(`${target}-content`);
+            if (tdiv) { tdiv.style.display = 'block'; if (target === 'intangible') loadCommentsFromSupabase(); }
+        }
+    });
+});
+// 轮播
+let currentSlide = 0;
+const carouselDiv = document.getElementById('carousel');
+const dotsAll = document.querySelectorAll('.dot');
+function goSlide(idx){
+    document.querySelectorAll('.carousel-item').forEach((it,i)=>it.classList.toggle('active',i===idx));
+    dotsAll.forEach((d,i)=>d.classList.toggle('active',i===idx));
+    carouselDiv.style.transform = `translateX(-${idx*25}%)`;
+    currentSlide = idx;
+}
+setInterval(()=>{ currentSlide = (currentSlide+1)%4; goSlide(currentSlide); }, 4000);
+dotsAll.forEach((dot,idx)=>dot.addEventListener('click',()=>goSlide(idx)));
+function openGaodeMap(){ window.open(`https://ditu.amap.com/search?query=${encodeURIComponent('襄阳古城')}`,'_blank'); }
+
+// 社区功能
+let allPosts = [];
+function register(){ let n=document.getElementById("userName").value,p=document.getElementById("userPwd").value; if(n&&p){localStorage.setItem("user",n);localStorage.setItem("pwd",p);alert("注册成功");}else alert("请输入账号密码");}
+function login(){ let n=document.getElementById("userName").value,p=document.getElementById("userPwd").value, u=localStorage.getItem("user"),pw=localStorage.getItem("pwd"); if(n===u && p===pw){ alert("登录成功");document.getElementById("community-login").style.display="none";document.getElementById("community-main").style.display="block";}else alert("账号或密码错误"); }
+function logout(){ alert("已退出"); document.getElementById("community-main").style.display="none"; document.getElementById("community-login").style.display="block"; }
+function sendPost(){
+    let c=document.getElementById("postContent").value, user=localStorage.getItem("user");
+    if(!c){ alert("请输入内容"); return; }
+    let imgFile=document.getElementById("postImg").files[0], imgUrl="";
+    if(imgFile) imgUrl = URL.createObjectURL(imgFile);
+    let id=Date.now();
+    allPosts.push({ id, user, content:c, imgUrl, likes:0, comments:[] });
+    renderPostList();
+    document.getElementById("postContent").value="";
+    document.getElementById("postImg").value="";
+}
+function renderPostList(){
+    let container = document.getElementById("postList");
+    if(!container) return;
+    container.innerHTML = "";
+    allPosts.slice().reverse().forEach(p=>{
+        let imgHtml = p.imgUrl ? `<img src="${p.imgUrl}" style="max-width:100%; border-radius:12px; margin:8px 0;">` : "";
+        let div = document.createElement("div");
+        div.className = "post-item";
+        div.setAttribute("onclick", `openPostDetail(${p.id})`);
+        div.innerHTML = `<div style="font-weight:bold;color:#8c4a42;">${p.user}</div><div style="margin:8px 0;">${p.content}</div>${imgHtml}<div class="post-actions"><span onclick="event.stopPropagation(); likePostById(${p.id}, this)">❤️ 点赞 (${p.likes})</span><span>💬 评论 (${p.comments.length})</span></div>`;
+        container.prepend(div);
+    });
+}
+function openPostDetail(id){
+    let post = allPosts.find(p=>p.id===id);
+    if(!post) return;
+    document.getElementById("community-main").style.display = "none";
+    document.getElementById("post-detail").style.display = "block";
+    let imgHtml = post.imgUrl ? `<img src="${post.imgUrl}" style="max-width:100%; border-radius:16px; margin:10px 0;">` : "";
+    document.getElementById("detail-post").innerHTML = `<div style="font-weight:bold;color:#8c4a42;">${post.user}</div><div style="margin:8px 0;">${post.content}</div>${imgHtml}<div class="post-actions"><span onclick="likePostById(${id}, this)">❤️ 点赞 (${post.likes})</span><span>💬 评论 (${post.comments.length})</span></div>`;
+    let commentHtml = "";
+    post.comments.forEach(c=>{ commentHtml += `<div style="padding:8px 0; border-bottom:1px solid #eee;"><div style="color:#8c4a42; font-size:13px;">${c.user}</div><div>${c.text}</div></div>`; });
+    document.getElementById("detailCommentList").innerHTML = commentHtml;
+    document.getElementById("detail-post").dataset.postId = id;
+}
+function backToList(){ document.getElementById("post-detail").style.display="none"; document.getElementById("community-main").style.display="block"; renderPostList(); }
+function addDetailComment(){
+    let input = document.getElementById("detailCommentInput"), txt = input.value.trim(), user = localStorage.getItem("user");
+    let pid = parseInt(document.getElementById("detail-post").dataset.postId);
+    if(!txt) return;
+    let post = allPosts.find(p=>p.id===pid);
+    if(post){ post.comments.push({ user, text:txt, time:new Date() }); openPostDetail(pid); input.value=""; }
+}
+function likePostById(id, el){
+    let p = allPosts.find(p=>p.id===id);
+    if(p){ p.likes++; renderPostList(); if(el) el.innerHTML = `❤️ 点赞 (${p.likes})`; }
+}
+window.onload = () => { loadCommentsFromSupabase(); renderPostList(); };
+</script>
+</body>
+</html>
